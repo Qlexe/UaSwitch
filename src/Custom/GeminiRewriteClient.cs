@@ -48,13 +48,16 @@ internal static class GeminiRewriteClient
         if (!AiRewriteOptions.ValidModel(model)) throw new AiRewriteException("Некоректна назва моделі.");
         if (source.Length > AiRewriteOptions.MaxSourceLength) throw new AiRewriteException("Виділіть не більше 16 000 символів.");
         var body = Encoding.UTF8.GetBytes(BuildRequest(prompt, source));
+        // Older CLR compatibility defaults can exclude TLS 1.2; keep system defaults when available.
+        if (ServicePointManager.SecurityProtocol != SecurityProtocolType.SystemDefault)
+            ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
         var request = (HttpWebRequest)WebRequest.Create("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent");
         request.Method = "POST";
         request.AllowAutoRedirect = false;
         request.ContentType = "application/json; charset=utf-8";
         request.Headers["x-goog-api-key"] = key;
         request.ContentLength = body.Length;
-        // .NET 4.8 використовує системні TLS-налаштування; не послаблюємо перевірку сертифікатів.
+        // Не послаблюємо перевірку сертифікатів.
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(30000);
         using var registration = timeout.Token.Register(() => request.Abort());
