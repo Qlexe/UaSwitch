@@ -43,6 +43,11 @@ dotnet "$CSC" -nologo -noconfig -nostdlib+ -target:exe -langversion:latest -null
   "-r:$REFS/Accessibility.dll" \
   "-r:$REFS/Facades/System.Runtime.dll" \
   "-r:$REFS/Facades/System.ValueTuple.dll" \
+  "-resource:$REPO_ROOT/src/uk.txt.gz,UaSwitch.uk.txt.gz" \
+  "-resource:$REPO_ROOT/src/en.txt.gz,UaSwitch.en.txt.gz" \
+  "-resource:$REPO_ROOT/src/apo.txt.gz,UaSwitch.apo.txt.gz" \
+  "-resource:$REPO_ROOT/src/g.txt.gz,UaSwitch.g.txt.gz" \
+  "-resource:$REPO_ROOT/src/ru.txt.gz,UaSwitch.ru.txt.gz" \
   "${SOURCES[@]}" "${UASWITCH_TEST_SOURCE:-$SCRIPT_DIR/AutostartTests.cs}"
 
 echo "Test executable: $OUTPUT"

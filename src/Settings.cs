@@ -18,6 +18,7 @@ internal sealed class Settings
     public bool AutoMode { get; set; } = true;
     public bool FixCaps { get; set; } = true;
     public bool EarlySwitch { get; set; } = true;
+    public int EarlyMinLetters { get; set; } = EarlyLayoutPolicy.DefaultMinLetters;
     public bool AutoComma { get; set; } = true;
     public bool SpaceAfterPunct { get; set; } = true;
     public bool CapsSwitch { get; set; } = false;
@@ -143,6 +144,7 @@ internal sealed class Settings
                     case nameof(AutoMode): s.AutoMode = val; break;
                     case nameof(FixCaps): s.FixCaps = val; break;
                     case nameof(EarlySwitch): s.EarlySwitch = val; break;
+                    case nameof(EarlyMinLetters): if (int.TryParse(raw, out int earlyMin)) s.EarlyMinLetters = EarlyLayoutPolicy.ClampMin(earlyMin); break;
                     case nameof(AutoComma): s.AutoComma = val; break;
                     case nameof(SpaceAfterPunct): s.SpaceAfterPunct = val; break;
                     case nameof(CapsSwitch): s.CapsSwitch = val; break;
@@ -202,6 +204,7 @@ internal sealed class Settings
                 $"{nameof(AutoMode)}={AutoMode.ToString().ToLower()}",
                 $"{nameof(FixCaps)}={FixCaps.ToString().ToLower()}",
                 $"{nameof(EarlySwitch)}={EarlySwitch.ToString().ToLower()}",
+                $"{nameof(EarlyMinLetters)}={EarlyLayoutPolicy.ClampMin(EarlyMinLetters)}",
                 $"{nameof(AutoComma)}={AutoComma.ToString().ToLower()}",
                 $"{nameof(SpaceAfterPunct)}={SpaceAfterPunct.ToString().ToLower()}",
                 $"{nameof(CapsSwitch)}={CapsSwitch.ToString().ToLower()}",

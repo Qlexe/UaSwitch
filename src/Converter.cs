@@ -489,7 +489,7 @@ internal sealed class Converter
         lock (_monitor.Sync)
         {
             var w = _monitor.Word;
-            if (w.Version != version || w.Keys.Count < 4 || w.Trailing.Count != 0 || w.AutoConverted || w.NoAuto || w.Hwnd != fg
+            if (w.Version != version || w.Keys.Count < EarlyLayoutPolicy.ClampMin(_settings.EarlyMinLetters) || w.Trailing.Count != 0 || w.AutoConverted || w.NoAuto || w.Hwnd != fg
                 || w.ManualLayout && _settings.RespectManual)
                 return;
             var cur = w.Keys[0].Shown;
@@ -504,7 +504,7 @@ internal sealed class Converter
             if (curText == null || altText == null || _exceptions.Blocks(curText)) return;
             if (_settings.AutoReplace && (_replace.IsPrefix(curText) || _replace.IsPrefix(altText)
                 || curText.StartsWith(".") && _replace.IsPrefix("." + altText.Substring(1)))) return; // набирається скорочення
-            if (!_detector.ShouldSwitchEarly(curText, altText, curIsUa)) return;
+            if (!_detector.ShouldSwitchEarly(curText, altText, curIsUa, _settings.EarlyMinLetters)) return;
 
             bool withPrev = false;
             if (w.Prev != null && w.Prev.Shown == cur)

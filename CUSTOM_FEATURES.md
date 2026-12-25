@@ -7,4 +7,6 @@
 | Синхронізація стабільних релізів | Конфігурація готова | fork/sync.sh, .github/workflows/fork-sync.yml |
 | Збірка та підготовка портативних релізів | Конфігурація готова | fork/build.sh, .github/workflows/fork-release.yml |
 
-Особисті функції ще не визначені. Додавай їх окремими рядками, вказуючи файли й тести.
+| Раннє перемикання з 2–5 літер | Реалізовано | src/Custom/EarlyLayoutPolicy.cs, AutoDetector, KeyboardMonitor, Converter, SettingsForm, tests/custom/EarlyLayoutTests.cs |
+
+Додавай нові можливості окремими рядками, вказуючи файли й тести.

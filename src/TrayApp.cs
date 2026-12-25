@@ -382,6 +382,7 @@ internal sealed class TrayApp : ApplicationContext
         _monitor.DoubleShift = _settings.DoubleShift;
         _monitor.DoubleCtrl = _settings.DoubleCtrl;
         _monitor.AutoMode = _settings.AutoMode;
+        _monitor.EarlyMinLetters = EarlyLayoutPolicy.ClampMin(_settings.EarlyMinLetters);
         _monitor.CapsSwitch = _settings.CapsSwitch;
         _hotkeys?.Set(1, _settings.HotkeyTranslit && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT, (char)_settings.TranslitKey);
         _hotkeys?.Set(2, _settings.HotkeyAmount && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT, (char)_settings.AmountKey);

@@ -240,16 +240,14 @@ internal sealed class AutoDetector
         return (ua, en);
     }
 
-    private const int EarlyMinLen = 4;
-    private const double EarlyAltWeight = 0.02;
 
     /// <summary>
     /// Перемикання за першими буквами: у поточній мові жодне слово так не починається,
     /// а в іншій — є помітна кількість. Калібровано в model/early.py.
     /// </summary>
-    public bool ShouldSwitchEarly(string curPrefix, string altPrefix, bool curIsUa)
+    public bool ShouldSwitchEarly(string curPrefix, string altPrefix, bool curIsUa, int minLetters = EarlyLayoutPolicy.DefaultMinLetters)
     {
-        if (!Ready || curPrefix.Length < EarlyMinLen || curPrefix.Length != altPrefix.Length) return false;
+        if (!Ready || curPrefix.Length < EarlyLayoutPolicy.ClampMin(minLetters) || curPrefix.Length != altPrefix.Length) return false;
         curPrefix = Normalize(curPrefix);
         altPrefix = Normalize(altPrefix);
         if (curPrefix.Any(char.IsDigit)) return false;
@@ -258,7 +256,8 @@ internal sealed class AutoDetector
         var alt = curIsUa ? _en! : _ua!;
         string c = curPrefix.ToLowerInvariant(), a = altPrefix.ToLowerInvariant();
         if (!a.All(alt.Alpha.Contains)) return false;
-        return cur.PrefixWeight(c) == 0 && alt.PrefixWeight(a) > EarlyAltWeight;
+        int rank = cur.Rank.TryGetValue(c, out int r) ? r : int.MaxValue;
+        return EarlyLayoutPolicy.Accept(c, a, cur.PrefixWeight(c), alt.PrefixWeight(a), rank);
     }
 
     /// <summary>Чи є слово (без хвостових розділових знаків) у словнику мови.</summary>

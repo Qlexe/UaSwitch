@@ -80,6 +80,7 @@ internal sealed class KeyboardMonitor : IDisposable
     public volatile bool DoubleCtrl = true;
 
     public volatile bool AutoMode = true;
+    public volatile int EarlyMinLetters = EarlyLayoutPolicy.DefaultMinLetters;
     public volatile bool CapsSwitch;
     public volatile bool ReplaceEnabled = true;
     /// <summary>Чи є таке скорочення автозаміни (перевіряється прямо в хуку, щоб не затримувати кожен Enter).</summary>
@@ -499,7 +500,7 @@ internal sealed class KeyboardMonitor : IDisposable
             Word.Keys.Add(new KeyStroke { Vk = vk, Scan = k.scanCode, Mods = mods, Shown = hkl });
             Word.Version++;
             if (Word.Keys.Count == 1 && WordStarted is { } ws) _ui.Post(_ => ws(), null);
-            if (AutoMode && Word.Keys.Count >= 4 && !Word.AutoConverted && !Word.NoAuto)
+            if (AutoMode && Word.Keys.Count >= EarlyMinLetters && !Word.AutoConverted && !Word.NoAuto)
             {
                 int ver = Word.Version;
                 var h = EarlyCheckRequested;

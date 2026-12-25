@@ -13,6 +13,7 @@ internal sealed class SettingsForm : Form
     private readonly Converter? _converter;
     private readonly Stats? _stats;
     private readonly TextBox _sandboxInput = new();
+    private readonly ComboBox _earlyLetters = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 84 };
     private readonly Label _sandboxResult = new(), _sandboxReason = new();
     private readonly CheckBox _enabled, _auto, _early, _comma, _space, _caps, _twoCaps, _sentence, _apostrophe, _g, _cyrEn, _cyrUa, _passwords, _bsUndo, _undoExc, _sound, _flash, _updates, _autostart, _pause, _dShift, _dCtrl, _capsSwitch, _translit, _amount, _case, _replaceOn,
         _indBig, _indNum, _indFull, _manual, _games, _sticky;
@@ -62,7 +63,17 @@ internal sealed class SettingsForm : Form
         var general = Page("Загальне");
         _enabled = Check(general, "Програма увімкнена", _s.Enabled);
         _auto = Check(general, "Автоматично виправляти слова після пробілу", _s.AutoMode);
-        _early = Check(general, "Виправляти слово вже на 4-й літері, не чекаючи пробілу", _s.EarlySwitch);
+        _early = Check(general, "Виправляти розкладку до пробілу", _s.EarlySwitch);
+        var earlyRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false };
+        earlyRow.Controls.Add(new Label { Text = "Починати перевірку з літери:", AutoSize = true, Margin = new Padding(3, 6, 6, 0) });
+        _earlyLetters.Items.AddRange(new object[] { 2, 3, 4, 5 });
+        _earlyLetters.SelectedItem = EarlyLayoutPolicy.ClampMin(_s.EarlyMinLetters);
+        _earlyLetters.Enabled = _s.EarlySwitch;
+        earlyRow.Controls.Add(_earlyLetters);
+        Flow(general).Controls.Add(earlyRow);
+        _earlyLetters.SelectedIndexChanged += (_, _) => Save();
+        _early.CheckedChanged += (_, _) => _earlyLetters.Enabled = _early.Checked;
+        AddLabel(general, "Дві літери — швидше, але лише за високої впевненості.\nЯкщо префікс неоднозначний, перевірка продовжиться.");
         _comma = Check(general, "Ставити кому перед «що», «щоб», «але», «який»…", _s.AutoComma);
         _space = Check(general, "Пробіл після коми  (Привіт,як → Привіт, як)", _s.SpaceAfterPunct);
         _caps = Check(general, "Виправляти випадковий Caps Lock  (пРИВІТ → Привіт)", _s.FixCaps);
@@ -284,6 +295,7 @@ internal sealed class SettingsForm : Form
         _s.AutoMode = _auto.Checked;
         _s.FixCaps = _caps.Checked;
         _s.EarlySwitch = _early.Checked;
+        if (_earlyLetters.SelectedItem is int min) _s.EarlyMinLetters = EarlyLayoutPolicy.ClampMin(min);
         _s.AutoComma = _comma.Checked;
         _s.SpaceAfterPunct = _space.Checked;
         _s.FixTwoCaps = _twoCaps.Checked;
