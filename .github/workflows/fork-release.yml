@@ -1,0 +1,68 @@
+name: UaSwitch+ portable build and draft release
+on:
+  push:
+    branches: [plus]
+  pull_request:
+    branches: [plus]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: uaswitch-plus-build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'Qlexe/UaSwitch'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.value }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mono-devel zip
+      - id: version
+        run: echo "value=$(python3 fork/version.py)" >> "$GITHUB_OUTPUT"
+      - run: bash fork/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: UaSwitch-plus-${{ steps.version.outputs.value }}
+          path: |
+            out/UaSwitch-plus-${{ steps.version.outputs.value }}-win.zip
+            out/UaSwitch.exe
+            out/SHA256SUMS-${{ steps.version.outputs.value }}.txt
+          if-no-files-found: error
+
+  draft-release:
+    if: github.ref_name == 'plus' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: UaSwitch-plus-${{ needs.build.outputs.version }}
+          path: release
+      - name: Prepare release draft after successful tests
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c "SHA256SUMS-$VERSION.txt"
+          if gh release view "$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'Release already exists; leaving it unchanged.'
+            exit 0
+          fi
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --draft --target "$GITHUB_SHA" \
+            --title "UaSwitch+ $VERSION" \
+            --notes "Portable fork based on UaSwitch ${VERSION%.*}. Build, autostart tests and fork updater tests passed. Original author: Ruslan Pichkar; MIT and third-party notices included. Review the draft before publishing." \
+            "UaSwitch-plus-$VERSION-win.zip" "SHA256SUMS-$VERSION.txt" UaSwitch.exe

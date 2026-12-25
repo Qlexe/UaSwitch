@@ -1,0 +1,96 @@
+name: UaSwitch+ upstream sync
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: uaswitch-plus-sync
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    if: github.repository == 'Qlexe/UaSwitch' && github.ref_name == 'plus'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      changed: ${{ steps.sync.outputs.changed }}
+      tag: ${{ steps.sync.outputs.tag }}
+      branch: ${{ steps.sync.outputs.branch }}
+      sha: ${{ steps.sync.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash fork/sync.sh
+
+  verify:
+    needs: prepare
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends mono-devel zip
+      - run: bash fork/build.sh
+
+  open-pr:
+    needs: [prepare, verify]
+    if: needs.prepare.outputs.changed == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      CANDIDATE: ${{ needs.prepare.outputs.branch }}
+      TAG: ${{ needs.prepare.outputs.tag }}
+      TESTED_SHA: ${{ needs.prepare.outputs.sha }}
+    steps:
+      - name: Open review PR for tested candidate
+        run: |
+          set -euo pipefail
+          actual=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$CANDIDATE" --jq '.object.sha')
+          test "$actual" = "$TESTED_SHA"
+          if [[ $(gh pr list --repo "$GITHUB_REPOSITORY" --base plus --head "$CANDIDATE" --state open --json number --jq length) != 0 ]]; then
+            exit 0
+          fi
+          gh pr create --repo "$GITHUB_REPOSITORY" --base plus --head "$CANDIDATE" \
+            --title "Upstream $TAG" \
+            --body "Stable upstream release $TAG. Candidate $TESTED_SHA passed portable build and regression tests in run $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID. Review the changes before merging."
+
+  notify-failure:
+    if: always() && (needs.prepare.result == 'failure' || needs.verify.result == 'failure' || needs.open-pr.result == 'failure')
+    needs: [prepare, verify, open-pr]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Record failed integration
+        run: |
+          title="UaSwitch+ upstream sync needs attention"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          echo "Synchronization failed. See $url" >> "$GITHUB_STEP_SUMMARY"
+          if open=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 --json title --jq '.[].title'); then
+            if ! grep -Fxq "$title" <<< "$open"; then
+              gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "Review the failure and logs: $url" || echo 'Issues unavailable; see failed workflow.'
+            fi
+          fi
