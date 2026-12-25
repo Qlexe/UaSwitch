@@ -61,7 +61,7 @@ internal sealed class WordBuffer
 /// Глобальні хуки клавіатури та миші. Працюють в окремому потоці з власним циклом повідомлень,
 /// щоб конвертація (яка чекає буфер обміну) ніколи не гальмувала введення в системі.
 /// </summary>
-internal sealed class KeyboardMonitor : IDisposable
+internal sealed partial class KeyboardMonitor : IDisposable
 {
     private const uint VK_BACK = 0x08, VK_TAB = 0x09, VK_RETURN = 0x0D, VK_PAUSE = 0x13, VK_CAPITAL = 0x14, VK_SPACE = 0x20;
     private const int TapMaxHoldMs = 350, DoubleTapMs = 450, MaxWord = 64;
@@ -293,6 +293,7 @@ internal sealed class KeyboardMonitor : IDisposable
         if (nCode >= 0)
         {
             int m = (int)wParam;
+            try { AiMouse(m, lParam); } catch { /* хук не повинен падати */ }
             if (m is Native.WM_LBUTTONDOWN or Native.WM_RBUTTONDOWN or Native.WM_MBUTTONDOWN)
             {
                 CheckForeground(); // до кліку по іконці в треї тут ще вікно, де виділено текст
@@ -313,6 +314,7 @@ internal sealed class KeyboardMonitor : IDisposable
             int msg = (int)wParam;
             bool down = msg is Native.WM_KEYDOWN or Native.WM_SYSKEYDOWN;
             bool up = msg is Native.WM_KEYUP or Native.WM_SYSKEYUP;
+            AiKey(k, down, up);
 
             // Власний синтетичний ввід (і будь-який інший інжектований) не записуємо.
             // Виняток — обрана клавіша виправлення: утиліти перепризначення клавіш (для клавіатур без Pause) шлють її як інжектовану.
@@ -371,7 +373,7 @@ internal sealed class KeyboardMonitor : IDisposable
             LastKeyTick = Environment.TickCount;
 
             // Ctrl+Alt+T/S/R — наші гарячі клавіші: слово перед ними не губимо
-            if (_ctrl && _alt && !_win && Array.IndexOf(OwnHotkeys, k.vkCode) >= 0)
+            if (_ctrl && _alt && !_win && (Array.IndexOf(OwnHotkeys, k.vkCode) >= 0 || (AiTrackInput && _shift && k.vkCode == 'G')))
                 return Native.CallNextHookEx(_kbHook, nCode, wParam, lParam);
 
             if (_excluded)

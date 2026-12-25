@@ -11,6 +11,7 @@ bash src/build.sh
 bash tests/autostart/run.sh
 UASWITCH_TEST_SOURCE="$PWD/tests/custom/UpdaterTests.cs" bash tests/autostart/run.sh
 UASWITCH_TEST_SOURCE="$PWD/tests/custom/EarlyLayoutTests.cs" bash tests/autostart/run.sh
+UASWITCH_TEST_SOURCE="$PWD/tests/custom/AiRewriteTests.cs" bash tests/autostart/run.sh
 bash src/package.sh
 (
     cd out

@@ -8,6 +8,8 @@ namespace UaSwitch;
 internal sealed class TrayApp : ApplicationContext
 {
     private readonly Settings _settings = Settings.Load();
+    private readonly AiRewriteOptions _aiOptions = AiRewriteOptions.Load();
+    private readonly AiRewriteController _ai;
     private readonly Layouts _layouts = new();
     private readonly AutoDetector _detector = new();
     private readonly Exceptions _exceptions = new();
@@ -60,6 +62,8 @@ internal sealed class TrayApp : ApplicationContext
         Settings.RefreshAutostart();
         Log.Write($"Запуск з «{Application.ExecutablePath}»");
         _converter = new Converter(_layouts, _monitor, _detector, _exceptions, _forceList, _settings, _replace);
+        _ai = new AiRewriteController(_aiOptions, _monitor, _converter, () => _settings.Enabled && !GamePaused(),
+            message => _tray.ShowBalloonTip(5000, "UaSwitch+ · ШІ", message, ToolTipIcon.Info));
         _monitor.IsAbbrev = _replace.Contains;
         _monitor.NeedsApostrophe = w => (_settings.FixApostrophe || _settings.FixG) &&
             _detector.FixSpelling(w.TrimEnd(".,!?;:\")»".ToCharArray()), '\'', _settings.FixApostrophe, _settings.FixG) != null;
@@ -81,6 +85,7 @@ internal sealed class TrayApp : ApplicationContext
             if (id == 1) _converter.TransliterateSelection();
             else if (id == 2) _converter.AmountSelection();
             else if (id == 3) _converter.CycleCase();
+            else if (id == 4) _ai.InvokeHotkey();
         });
         _converter.ExceptionAdded += word => { _pendingRelease = null; _lastException = word; _lastExceptionAt = Environment.TickCount; _tray.ShowBalloonTip(6000, $"«{word}» більше не виправлятиметься",
             "Виправлення скасували Backspace, тож слово додано у винятки.\nПросто передумали? Натисніть тут — і слово знову виправлятиметься.", ToolTipIcon.Info); };
@@ -354,7 +359,7 @@ internal sealed class TrayApp : ApplicationContext
     private void ShowSettings()
     {
         if (_settingsForm != null) { _settingsForm.Activate(); return; }
-        _settingsForm = new SettingsForm(_settings, _exceptions, _forceList, _converter, _replace, _stats);
+        _settingsForm = new SettingsForm(_settings, _exceptions, _forceList, _converter, _replace, _stats, _aiOptions);
         _settingsForm.Changed += () => Apply(save: false); // кожна зміна зберігається й діє одразу
         _settingsForm.CheckUpdatesRequested += () => CheckForUpdates(manual: true);
         _settingsForm.RestartRequested += () =>
@@ -387,6 +392,8 @@ internal sealed class TrayApp : ApplicationContext
         _hotkeys?.Set(1, _settings.HotkeyTranslit && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT, (char)_settings.TranslitKey);
         _hotkeys?.Set(2, _settings.HotkeyAmount && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT, (char)_settings.AmountKey);
         _hotkeys?.Set(3, _settings.HotkeyCase && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT, (char)_settings.CaseKey);
+        _hotkeys?.Set(4, _aiOptions.Enabled && _settings.Enabled, Native.MOD_CONTROL | Native.MOD_ALT | 4u, 'G');
+        _ai.Apply();
         _monitor.OwnHotkeys = new uint[] { (uint)_settings.TranslitKey, (uint)_settings.AmountKey, (uint)_settings.CaseKey };
         _monitor.ReplaceEnabled = _settings.AutoReplace;
         _indicator?.Apply();
@@ -669,14 +676,17 @@ internal sealed class TrayApp : ApplicationContext
         "українську чи англійську.\n" +
         "У вікнах, запущених від імені адміністратора, програма не працює\n" +
         "(обмеження Windows).\n\n" +
-        "Набраний текст ніде не зберігається і нікуди не передається.\n" +
-        "На диск записуються лише налаштування, винятки й автозаміна.\n\n" +
+        "Звичайне виправлення розкладки працює локально.\n" +
+        "ШІ (Ctrl+Alt+Shift+G / кнопка біля виділення) працює лише після увімкнення.\n" +
+        "При явному виборі перегенерації виділений текст та інструкція надсилаються Google Gemini.\n" +
+        "Ключ ШІ зашифрований Windows; текст ШІ не записується в журнал UaSwitch.\n\n" +
         "Розробник: Ruslan Pichkar · uaswitch.github.io/UaSwitch",
         "UaSwitch — довідка"); }
 
     protected override void ExitThreadCore()
     {
         _timer.Stop();
+        _ai.Dispose();
         _monitor.Dispose();
         StickyKeys.Set(false);
         _indicator.Dispose();

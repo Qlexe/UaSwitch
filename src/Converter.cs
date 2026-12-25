@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace UaSwitch;
 
 /// <summary>Виконує конвертацію останнього слова (вручну та автоматично) і виділеного тексту.</summary>
-internal sealed class Converter
+internal sealed partial class Converter
 {
     private const ushort VK_SPACE = 0x20, VK_BACK = 0x08, VK_RETURN = 0x0D, VK_SHIFT = 0x10, VK_CONTROL = 0x11, VK_CAPITAL = 0x14, VK_C = 0x43, VK_V = 0x56, VK_LEFT = 0x25;
     /// <summary>Punto-стиль: повторне швидке натискання гарячої клавіші розширює виправлення ще на одне слово ліворуч.</summary>

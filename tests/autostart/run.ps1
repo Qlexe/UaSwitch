@@ -41,6 +41,8 @@ $arguments = @(
     "-r:$(Join-Path $referenceDir 'System.dll')",
     "-r:$(Join-Path $referenceDir 'System.Core.dll')",
     "-r:$(Join-Path $referenceDir 'System.Drawing.dll')",
+    "-r:$(Join-Path $referenceDir 'System.Web.Extensions.dll')",
+    "-r:$(Join-Path $referenceDir 'System.Security.dll')",
     "-r:$(Join-Path $referenceDir 'System.Windows.Forms.dll')",
     "-r:$(Join-Path $referenceDir 'Accessibility.dll')",
     "-r:$(Join-Path $referenceDir 'Facades\System.Runtime.dll')",

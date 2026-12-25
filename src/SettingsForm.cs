@@ -30,7 +30,7 @@ internal sealed class SettingsForm : Form
     public event Action? RestartRequested;
     private bool _ready;
 
-    public SettingsForm(Settings settings, Exceptions exceptions, ForceList force, Converter? converter, AutoReplace replace, Stats? stats = null)
+    public SettingsForm(Settings settings, Exceptions exceptions, ForceList force, Converter? converter, AutoReplace replace, Stats? stats = null, AiRewriteOptions? aiOptions = null)
     {
         _s = settings;
         _ex = exceptions;
@@ -222,7 +222,9 @@ internal sealed class SettingsForm : Form
         io.Controls.Add(exp); io.Controls.Add(imp);
         Flow(extra).Controls.Add(io);
 
-        tabs.TabPages.AddRange(new[] { general, keys, apps, words, sandbox, statsPage, repl, look, extra });
+        var ai = Page("ШІ");
+        AiSettingsPanel.Build(Flow(ai), aiOptions ?? AiRewriteOptions.Load(), () => Changed?.Invoke());
+        tabs.TabPages.AddRange(new[] { general, keys, apps, words, sandbox, statsPage, repl, look, extra, ai });
 
         // Нижня смужка: версія ліворуч, підказка про автозбереження праворуч
         var bottom = new Panel { Dock = DockStyle.Bottom, Height = 48 };
@@ -246,7 +248,7 @@ internal sealed class SettingsForm : Form
 
         // Бічне меню: іконки Segoe Fluent Icons / MDL2 Assets
         var nav = new NavBar { Dock = DockStyle.Left, Width = 200 };
-        var glyphs = new[] { "", "", "", "", "", "", "", "", "" };
+        var glyphs = new[] { "", "", "", "", "", "", "", "", "", "\uE945" };
         for (int i = 0; i < tabs.TabPages.Count; i++) nav.Add(glyphs[i], tabs.TabPages[i].Text);
         var title = new Label
         {

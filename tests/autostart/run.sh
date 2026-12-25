@@ -39,6 +39,8 @@ dotnet "$CSC" -nologo -noconfig -nostdlib+ -target:exe -langversion:latest -null
   "-r:$REFS/System.dll" \
   "-r:$REFS/System.Core.dll" \
   "-r:$REFS/System.Drawing.dll" \
+  "-r:$REFS/System.Web.Extensions.dll" \
+  "-r:$REFS/System.Security.dll" \
   "-r:$REFS/System.Windows.Forms.dll" \
   "-r:$REFS/Accessibility.dll" \
   "-r:$REFS/Facades/System.Runtime.dll" \
