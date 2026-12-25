@@ -30,6 +30,7 @@ $sources = @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src') -Filter '*.c
     Where-Object Name -ne 'Program.cs' |
     Sort-Object Name |
     ForEach-Object FullName)
+$sources += @(Get-ChildItem -LiteralPath (Join-Path $repoRoot 'src\Custom') -Filter '*.cs' -File -Recurse | Sort-Object FullName | ForEach-Object FullName)
 $sources += Join-Path $PSScriptRoot 'AutostartTests.cs'
 
 $arguments = @(

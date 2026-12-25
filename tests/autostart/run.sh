@@ -30,7 +30,7 @@ OUTPUT="$BUILD_DIR/AutostartTests.exe"
 SOURCES=()
 while IFS= read -r -d '' source; do
   SOURCES+=("$source")
-done < <(find "$REPO_ROOT/src" -maxdepth 1 -type f -name '*.cs' ! -name 'Program.cs' -print0 | sort -z)
+done < <({ find "$REPO_ROOT/src" -maxdepth 1 -type f -name '*.cs' ! -name 'Program.cs' -print0; find "$REPO_ROOT/src/Custom" -type f -name '*.cs' -print0; } | sort -z)
 
 dotnet "$CSC" -nologo -noconfig -nostdlib+ -target:exe -langversion:latest -nullable:enable \
   -optimize+ \
@@ -43,7 +43,7 @@ dotnet "$CSC" -nologo -noconfig -nostdlib+ -target:exe -langversion:latest -null
   "-r:$REFS/Accessibility.dll" \
   "-r:$REFS/Facades/System.Runtime.dll" \
   "-r:$REFS/Facades/System.ValueTuple.dll" \
-  "${SOURCES[@]}" "$SCRIPT_DIR/AutostartTests.cs"
+  "${SOURCES[@]}" "${UASWITCH_TEST_SOURCE:-$SCRIPT_DIR/AutostartTests.cs}"
 
 echo "Test executable: $OUTPUT"
 case "$(uname -s)" in

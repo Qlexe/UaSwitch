@@ -10,8 +10,8 @@ namespace UaSwitch;
 /// </summary>
 internal static class Updater
 {
-    public const string ReleasesUrl = "https://github.com/uaswitch/UaSwitch/releases/latest";
-    private const string ApiUrl = "https://api.github.com/repos/uaswitch/UaSwitch/releases/latest";
+    public const string ReleasesUrl = ForkInfo.ReleasesUrl;
+    private const string ApiUrl = ForkInfo.ApiUrl;
 
     public sealed class Release
     {
@@ -55,7 +55,7 @@ internal static class Updater
                 Version = ver,
                 Tag = tag,
                 Notes = PlainText(Field(json, "body")),
-                Url = url.StartsWith("https://github.com/") ? url : ReleasesUrl,
+                Url = url.StartsWith(ForkInfo.ReleasePrefix, StringComparison.Ordinal) ? url : ReleasesUrl,
             };
         }
     }

@@ -39,7 +39,7 @@ internal sealed class SettingsForm : Form
         _stats = stats;
 
         string version = Application.ProductVersion.Split('+')[0];
-        Text = $"UaSwitch {version} — налаштування";
+        Text = $"UaSwitch+ {version} — налаштування";
         SuspendLayout();
         // Розміри задано для 96 DPI; на 125–200 % вікно пропорційно збільшується
         AutoScaleDimensions = new SizeF(96f, 96f);
@@ -218,7 +218,7 @@ internal sealed class SettingsForm : Form
         const string update = "Перевірити оновлення", site = "uaswitch.github.io";
         var about = new LinkLabel
         {
-            Text = $"Версія {version} · {update}\nRuslan Pichkar · {site}",
+            Text = $"Версія {version} (база {ForkInfo.BaseVersion}) · {update}\nRuslan Pichkar · {site}",
             AutoSize = true, Dock = DockStyle.Left, Padding = new Padding(8, 6, 0, 0), LinkColor = SystemColors.GrayText,
         };
         about.Links.Clear();

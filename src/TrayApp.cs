@@ -324,7 +324,7 @@ internal sealed class TrayApp : ApplicationContext
         catch { }
         string body = "Що сталося:\n\n\nЩо мало статися:\n\n\nУ якій програмі (Word, Chrome, Telegram…):\n\n" +
                       $"---\nUaSwitch {Updater.Current}\nWindows {Environment.OSVersion.Version}\nРозкладки: {layouts}\n";
-        OpenUrl("https://github.com/uaswitch/UaSwitch/issues/new?body=" + Uri.EscapeDataString(body));
+        OpenUrl("https://github.com/Qlexe/UaSwitch/issues/new?body=" + Uri.EscapeDataString(body));
     }
 
     /// <summary>Запам'ятовує останню програму, з якою працював користувач (до кліку по іконці в треї).</summary>
